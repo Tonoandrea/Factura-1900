@@ -1,0 +1,834 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Facturas Café 1900</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root {
+      --primary: #2b7cff;
+      --primary-dark: #1a6be8;
+      --secondary: #6c757d;
+      --success: #28a745;
+      --danger: #dc3545;
+      --warning: #ffc107;
+      --light: #f8f9fa;
+      --dark: #343a40;
+      --border: #dee2e6;
+      --shadow: 0 4px 12px rgba(0,0,0,0.1);
+      --radius: 8px;
+      --transition: all 0.3s ease;
+    }
+    
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body { 
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+      background: linear-gradient(135deg, #f4f4f4 0%, #e9ecef 100%);
+      display: flex; 
+      gap: 20px; 
+      padding: 20px; 
+      min-height: 100vh;
+      color: #333;
+    }
+    
+    .panel, .ticket, .historial { 
+      background: #fff; 
+      padding: 20px; 
+      border-radius: var(--radius); 
+      box-shadow: var(--shadow); 
+      transition: var(--transition);
+    }
+    
+    .panel { 
+      width: 420px; 
+      flex-shrink: 0;
+    }
+    
+    .ticket { 
+      width: 350px; 
+      font-size: 13px; 
+      position: sticky;
+      top: 20px;
+    }
+    
+    .historial { 
+      flex: 1; 
+      max-height: 90vh; 
+      overflow: auto; 
+      display: flex;
+      flex-direction: column;
+    }
+    
+    h2 {
+      color: var(--dark);
+      margin-bottom: 16px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--primary);
+      font-weight: 600;
+    }
+    
+    h3 {
+      color: var(--primary);
+      margin: 16px 0 12px 0;
+      font-weight: 500;
+    }
+    
+    label { 
+      display: block; 
+      margin-top: 12px; 
+      font-size: 13px; 
+      font-weight: 500;
+      color: var(--dark);
+    }
+    
+    input, select { 
+      width: 100%; 
+      padding: 8px 12px; 
+      margin-top: 4px; 
+      border: 1px solid var(--border); 
+      border-radius: 4px; 
+      font-size: 14px;
+      transition: var(--transition);
+    }
+    
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(43, 124, 255, 0.1);
+    }
+    
+    .btn { 
+      margin-top: 12px; 
+      padding: 8px 16px; 
+      border: none; 
+      border-radius: 4px; 
+      cursor: pointer; 
+      font-size: 14px;
+      font-weight: 500;
+      transition: var(--transition);
+    }
+    
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    
+    .btn-primary { 
+      background: var(--primary); 
+      color: #fff; 
+    }
+    
+    .btn-primary:hover {
+      background: var(--primary-dark);
+    }
+    
+    .btn-secondary { 
+      background: var(--light); 
+      color: var(--dark);
+      border: 1px solid var(--border);
+    }
+    
+    .btn-secondary:hover {
+      background: #e9ecef;
+    }
+    
+    .btn-success {
+      background: var(--success);
+      color: white;
+    }
+    
+    .btn-success:hover {
+      background: #218838;
+    }
+    
+    .btn-danger {
+      background: var(--danger);
+      color: white;
+    }
+    
+    .btn-danger:hover {
+      background: #c82333;
+    }
+    
+    table { 
+      width: 100%; 
+      border-collapse: collapse; 
+      font-size: 13px; 
+      margin-top: 8px;
+    }
+    
+    table th, table td { 
+      padding: 6px 4px;
+      vertical-align: top;
+    }
+    
+    table th { 
+      text-align: left; 
+      border-bottom: 2px solid var(--border); 
+      color: var(--dark);
+      font-weight: 500;
+    }
+    
+    .right { 
+      text-align: right; 
+    }
+    
+    hr { 
+      border: none; 
+      border-top: 1px dashed var(--border); 
+      margin: 12px 0; 
+    }
+    
+    .muted { 
+      color: #666; 
+      font-size: 12px; 
+    }
+    
+    .factura-item { 
+      border-bottom: 1px solid var(--border); 
+      padding: 12px; 
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: var(--transition);
+    }
+    
+    .factura-item:hover {
+      background-color: #f8f9fa;
+    }
+    
+    .factura-item button { 
+      margin-left: 8px; 
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+    
+    .linea-inputs {
+      display: grid;
+      grid-template-columns: 1fr 0.5fr 0.8fr auto;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+    
+    .linea-inputs input {
+      margin-top: 0;
+    }
+    
+    .total-container {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 2px solid var(--border);
+      font-weight: 500;
+    }
+    
+    .action-buttons {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    
+    .alert {
+      padding: 12px;
+      margin: 12px 0;
+      border-radius: 4px;
+      font-size: 14px;
+      display: none;
+    }
+    
+    .alert-success {
+      background-color: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+    
+    .alert-danger {
+      background-color: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+    
+    .print-only {
+      display: none;
+    }
+    
+    @media print {
+      body { 
+        background: white; 
+        flex-direction: column;
+        padding: 0;
+      }
+      
+      .panel, .historial { 
+        display: none; 
+      }
+      
+      .ticket { 
+        box-shadow: none; 
+        width: 100%; 
+        margin: 0;
+        padding: 10px;
+      }
+      
+      .print-only {
+        display: block;
+        text-align: center;
+        margin: 20px 0;
+        color: #666;
+        font-style: italic;
+      }
+    }
+    
+    @media (max-width: 1200px) {
+      body {
+        flex-direction: column;
+      }
+      
+      .panel, .ticket {
+        width: 100%;
+        max-width: 500px;
+        margin: 0 auto;
+      }
+      
+      .historial {
+        max-width: 500px;
+        margin: 0 auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <h2>Nueva factura</h2>
+    
+    <div id="alert-container"></div>
+
+    <label>Número de factura</label>
+    <input id="numero" type="text" value="0001">
+
+    <label>Fecha</label>
+    <input id="fecha" type="date">
+
+    <label>Cliente</label>
+    <input id="cliente" type="text" placeholder="Nombre del cliente">
+
+    <label>NIF/CIF</label>
+    <input id="nif" type="text" placeholder="12345678A">
+
+    <h3>Conceptos</h3>
+    <div id="lineas"></div>
+    <button class="btn btn-secondary" id="add-line">+ Añadir producto</button>
+
+    <label>Pagado por cliente</label>
+    <input id="pagado" type="number" step="0.01" value="0.00">
+
+    <label>Forma de pago</label>
+    <select id="forma">
+      <option>Efectivo</option>
+      <option>Tarjeta</option>
+      <option>Bizum</option>
+      <option>Transferencia</option>
+    </select>
+
+    <div class="action-buttons">
+      <button class="btn btn-primary" id="guardar">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" style="margin-right: 4px;">
+          <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
+          <path d="M7.646 1.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1-.708.708L8.5 2.707V11.5a.5.5 0 0 1-1 0V2.707L5.354 4.854a.5.5 0 1 1-.708-.708l3-3z"/>
+          <path d="M4.5 1a.5.5 0 0 1 .5.5V3h6V1.5a.5.5 0 0 1 1 0V3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h1V1.5a.5.5 0 0 1 .5-.5z"/>
+        </svg>
+        Guardar factura
+      </button>
+      <button class="btn btn-secondary" id="print">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" style="margin-right: 4px;">
+          <path d="M2.5 8a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1z"/>
+          <path d="M5 1a2 2 0 0 0-2 2v2H2a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1v1a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-1h1a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-1V3a2 2 0 0 0-2-2H5zM4 3a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2H4V3zm1 5a2 2 0 0 0-2 2v1H2a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v-1a2 2 0 0 0-2-2H5zm7 2a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-2z"/>
+        </svg>
+        Imprimir
+      </button>
+      <button class="btn btn-success" id="download">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" style="margin-right: 4px;">
+          <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
+          <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
+        </svg>
+        Descargar PDF
+      </button>
+    </div>
+  </div>
+
+  <div class="ticket" id="ticket">
+    <div style="text-align:center;">
+      <h3 style="color: var(--primary); margin-bottom: 4px;">CAFÉ 1900</h3>
+      <div><strong>Álvaro Iglesias Maeso</strong></div>
+      <div class="muted">Avenida de Oviedo 195, 39530 PUENTE SAN MIGUEL</div>
+      <div class="muted">DNI 72131781D     Tel: 942082314</div>
+    </div>
+    <hr>
+    <div><strong>Nº:</strong> <span id="t-numero">0001</span></div>
+    <div><strong>Fecha:</strong> <span id="t-fecha"></span></div>
+    <div><strong>Cliente:</strong> <span id="t-cliente"></span></div>
+    <div><strong>NIF:</strong> <span id="t-nif"></span></div>
+    <hr>
+    <table>
+      <thead>
+        <tr>
+          <th>Descripción</th>
+          <th class="right">Cant.</th>
+          <th class="right">Importe</th>
+        </tr>
+      </thead>
+      <tbody id="t-lineas"></tbody>
+    </table>
+    <hr>
+    <div class="total-container">
+      <div style="display: flex; justify-content: space-between;">
+        <span class="muted">Base imponible:</span> 
+        <span id="t-base" class="right">0.00 €</span>
+      </div>
+      <div style="display: flex; justify-content: space-between;">
+        <span class="muted">IVA 10%:</span> 
+        <span id="t-iva" class="right">0.00 €</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; font-size: 16px;">
+        <strong>Total:</strong> 
+        <strong id="t-total" class="right">0.00 €</strong>
+      </div>
+    </div>
+    <div style="margin-top: 8px;">
+      <div style="display: flex; justify-content: space-between;">
+        <span class="muted">Pagado:</span> 
+        <span id="t-pagado">0.00 €</span>
+      </div>
+      <div style="display: flex; justify-content: space-between;">
+        <span class="muted">Cambio:</span> 
+        <span id="t-cambio">0.00 €</span>
+      </div>
+      <div style="display: flex; justify-content: space-between;">
+        <span class="muted">Forma de pago:</span> 
+        <span id="t-forma">Efectivo</span>
+      </div>
+    </div>
+    <hr>
+    <div style="text-align:center;" class="muted">Gracias por su visita</div>
+
+   
+
+
+
+
+
+  <div class="historial">
+    <h2>Historial de facturas</h2>
+    <div id="historial-list"></div>
+    <div style="margin-top: auto; padding-top: 16px;">
+      <button class="btn btn-danger" id="clear-historial">Borrar historial completo</button>
+    </div>
+  </div>
+
+  <!-- Librería para exportar a PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script>
+    // Función para obtener elementos por ID
+    const $ = id => document.getElementById(id);
+    
+    // Variables globales
+    const lineasDiv = $("lineas");
+    const alertContainer = $("alert-container");
+    
+    // Mostrar alertas
+    function showAlert(message, type = "success") {
+      alertContainer.innerHTML = `
+        <div class="alert alert-${type}">
+          ${message}
+        </div>
+      `;
+      const alert = alertContainer.querySelector('.alert');
+      alert.style.display = 'block';
+      
+      setTimeout(() => {
+        alert.style.opacity = '0';
+        setTimeout(() => {
+          alert.remove();
+        }, 300);
+      }, 3000);
+    }
+    
+    // Añadir línea de producto
+    function addLinea(desc="", cant=1, importe=0.00){
+      const div = document.createElement("div");
+      div.className = "linea-inputs";
+      
+      div.innerHTML = `
+        <input type="text" placeholder="Descripción" value="${desc}" list="productos">
+        <input type="number" placeholder="Cant." value="${cant}" min="1" style="width: 60px;">
+        <input type="number" placeholder="Precio unitario" step="0.01" value="${importe.toFixed(2)}" style="width: 80px;">
+        <button class="btn btn-danger" style="padding: 4px 8px; height: fit-content;">×</button>
+      `;
+      
+      const btn = div.querySelector("button");
+      btn.onclick = () => {
+        div.remove();
+        actualizarTicket();
+      };
+      
+      lineasDiv.appendChild(div);
+      return div;
+    }
+    
+    // Lista de productos sugeridos
+    const productos = [
+      "Café solo", "Café con leche", "Capuchino", "Té", "Zumo natural",
+      "Croissant", "Tostada", "Bollo", "Magdalena", "Pastel"
+    ];
+    
+    // Crear datalist para sugerencias
+    function crearDatalist() {
+      const datalist = document.createElement('datalist');
+      datalist.id = 'productos';
+      productos.forEach(producto => {
+        const option = document.createElement('option');
+        option.value = producto;
+        datalist.appendChild(option);
+      });
+      document.body.appendChild(datalist);
+    }
+    
+    // Leer datos de la factura
+    function leerFactura(){
+      const lineas = [];
+      const inputs = lineasDiv.querySelectorAll(".linea-inputs");
+      
+      let tieneErrores = false;
+      
+      inputs.forEach(div => {
+        const campos = div.querySelectorAll("input");
+        const desc = campos[0].value.trim();
+        const cant = parseInt(campos[1].value) || 0;
+        const precioUnitario = parseFloat(campos[2].value) || 0;
+        
+        if(desc && cant > 0 && precioUnitario > 0) {
+          const imp = cant * precioUnitario;
+          lineas.push({desc, cant, imp, precioUnitario});
+        } else if (desc || cant > 0 || precioUnitario > 0) {
+          // Si hay algún dato pero no todos, mostrar error
+          div.style.border = "1px solid var(--danger)";
+          div.style.borderRadius = "4px";
+          tieneErrores = true;
+        }
+      });
+      
+      if (tieneErrores) {
+        showAlert("Por favor, complete todos los campos de las líneas de producto", "danger");
+        return null;
+      }
+      
+      const numero = $("numero").value.trim();
+      const fecha = $("fecha").value || new Date().toISOString().split("T")[0];
+      const cliente = $("cliente").value.trim();
+      const nif = $("nif").value.trim();
+      
+      if (!numero) {
+        $("numero").style.border = "1px solid var(--danger)";
+        showAlert("El número de factura es obligatorio", "danger");
+        return null;
+      }
+      
+      if (!cliente) {
+        $("cliente").style.border = "1px solid var(--danger)";
+        showAlert("El nombre del cliente es obligatorio", "danger");
+        return null;
+      }
+      
+      return {
+        numero,
+        fecha,
+        cliente,
+        nif: nif || "N/A",
+        lineas,
+        pagado: parseFloat($("pagado").value) || 0,
+        forma: $("forma").value
+      };
+    }
+    
+    // Mostrar factura en el ticket
+    function mostrarFactura(f){
+      if (!f) return;
+      
+      $("t-numero").textContent = f.numero;
+      $("t-fecha").textContent = formatearFecha(f.fecha);
+      $("t-cliente").textContent = f.cliente;
+      $("t-nif").textContent = f.nif;
+      
+      const tbody = $("t-lineas");
+      tbody.innerHTML = "";
+      
+      let total = 0;
+      f.lineas.forEach(l => {
+        const lineaTotal = l.cant * l.imp / l.cant; // Esto es simplemente l.imp, pero mantengo la lógica original
+        total += l.imp;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${l.desc}</td>
+          <td class="right">${l.cant}</td>
+          <td class="right">${l.imp.toFixed(2)} €</td>
+        `;
+        tbody.appendChild(tr);
+      });
+      
+      const base = total / 1.10;
+      const iva = total - base;
+      $("t-base").textContent = base.toFixed(2) + " €";
+      $("t-iva").textContent = iva.toFixed(2) + " €";
+      $("t-total").textContent = total.toFixed(2) + " €";
+      $("t-pagado").textContent = f.pagado.toFixed(2) + " €";
+      $("t-cambio").textContent = Math.max(f.pagado - total, 0).toFixed(2) + " €";
+      $("t-forma").textContent = f.forma;
+    }
+    
+    // Formatear fecha
+    function formatearFecha(fechaISO) {
+      const date = new Date(fechaISO);
+      return date.toLocaleDateString('es-ES', { 
+        day: '2-digit', 
+        month: '2-digit', 
+        year: 'numeric' 
+      });
+    }
+    
+    // Actualizar el ticket cuando cambian los valores
+    function actualizarTicket() {
+      const f = leerFactura();
+      if (f) mostrarFactura(f);
+    }
+    
+    // Escuchar cambios en los inputs
+    function escucharCambios() {
+      // Escuchar cambios en los campos principales
+      $("numero").addEventListener('change', actualizarTicket);
+      $("fecha").addEventListener('change', actualizarTicket);
+      $("cliente").addEventListener('change', actualizarTicket);
+      $("nif").addEventListener('change', actualizarTicket);
+      $("pagado").addEventListener('change', actualizarTicket);
+      $("forma").addEventListener('change', actualizarTicket);
+      
+      // Escuchar cambios en las líneas (usando delegación de eventos)
+      lineasDiv.addEventListener('input', (e) => {
+        if (e.target.tagName === 'INPUT') {
+          // Remover estilos de error si se está corrigiendo
+          if (e.target.parentElement.style.border) {
+            e.target.parentElement.style.border = '';
+          }
+          setTimeout(actualizarTicket, 100); // Pequeño retraso para permitir que todos los cambios se registren
+        }
+      });
+    }
+    
+    // Guardar factura
+    function guardarFactura(){
+      const f = leerFactura();
+      if (!f) return;
+      
+      try {
+        let historial = JSON.parse(localStorage.getItem("historial") || "[]");
+        historial.unshift(f); // Añadir al principio para que las más recientes estén arriba
+        localStorage.setItem("historial", JSON.stringify(historial));
+        mostrarFactura(f);
+        actualizarHistorial();
+        showAlert(`✅ Factura ${f.numero} guardada correctamente`);
+        
+        // Limpiar formulario para nueva factura
+        if (confirm("¿Desea crear una nueva factura?")) {
+          resetearFormulario();
+        }
+      } catch (error) {
+        showAlert("Error al guardar la factura: " + error.message, "danger");
+      }
+    }
+    
+    // Resetear formulario
+    function resetearFormulario() {
+      // Incrementar número de factura automáticamente
+      const numActual = parseInt($("numero").value) || 0;
+      $("numero").value = String(numActual + 1).padStart(4, '0');
+      
+      // Limpiar otros campos
+      $("cliente").value = "";
+      $("nif").value = "";
+      $("pagado").value = "0.00";
+      $("forma").value = "Efectivo";
+      
+      // Limpiar líneas excepto una vacía
+      while (lineasDiv.children.length > 1) {
+        lineasDiv.removeChild(lineasDiv.lastChild);
+      }
+      
+      // Limpiar la última línea
+      const ultimaLinea = lineasDiv.querySelector(".linea-inputs");
+      if (ultimaLinea) {
+        const inputs = ultimaLinea.querySelectorAll("input");
+        inputs[0].value = "";
+        inputs[1].value = "1";
+        inputs[2].value = "0.00";
+      }
+      
+      // Actualizar ticket
+      actualizarTicket();
+    }
+    
+    // Actualizar historial
+    function actualizarHistorial(){
+      const cont = $("historial-list");
+      cont.innerHTML = "";
+      
+      const historial = JSON.parse(localStorage.getItem("historial") || "[]");
+      
+      if (historial.length === 0) {
+        cont.innerHTML = '<div class="muted" style="text-align: center; padding: 20px;">No hay facturas guardadas</div>';
+        return;
+      }
+      
+      historial.forEach((f, i) => {
+        const div = document.createElement("div");
+        div.className = "factura-item";
+        
+        const total = f.lineas.reduce((sum, l) => sum + l.imp, 0);
+        
+        div.innerHTML = `
+          <div>
+            <strong>${f.numero}</strong> — ${formatearFecha(f.fecha)} — ${f.cliente}
+            <div class="muted" style="font-size: 11px;">${f.lineas.length} producto(s) • ${total.toFixed(2)} €</div>
+          </div>
+          <div>
+            <button class="btn btn-secondary" onclick="verFactura(${i})">Ver</button>
+            <button class="btn btn-success" onclick="descargarFactura(${i})">PDF</button>
+          </div>
+        `;
+        cont.appendChild(div);
+      });
+    }
+    
+    // Ver factura desde el historial
+    window.verFactura = (i) => {
+      try {
+        const historial = JSON.parse(localStorage.getItem("historial") || "[]");
+        const f = historial[i];
+        if (f) {
+          // Cargar los datos en el formulario
+          $("numero").value = f.numero;
+          $("fecha").value = f.fecha;
+          $("cliente").value = f.cliente;
+          $("nif").value = f.nif;
+          $("pagado").value = f.pagado.toFixed(2);
+          $("forma").value = f.forma;
+          
+          // Limpiar y cargar las líneas
+          lineasDiv.innerHTML = "";
+          f.lineas.forEach(l => {
+            addLinea(l.desc, l.cant, l.precioUnitario || (l.imp / l.cant));
+          });
+          
+          // Mostrar en el ticket
+          mostrarFactura(f);
+        }
+      } catch (error) {
+        showAlert("Error al cargar la factura: " + error.message, "danger");
+      }
+    };
+    
+    // Descargar factura como PDF
+    window.descargarFactura = (i) => {
+      try {
+        const historial = JSON.parse(localStorage.getItem("historial") || "[]");
+        const f = historial[i];
+        if (f) {
+          mostrarFactura(f);
+          
+          // Añadir fecha de impresión
+          $("print-date").textContent = new Date().toLocaleString('es-ES');
+          
+          // Configurar y generar PDF
+          const opt = {
+            margin: [5, 5, 5, 5],
+            filename: `factura_${f.numero}.pdf`,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2 },
+            jsPDF: { unit: 'mm', format: 'a6', orientation: 'portrait' }
+          };
+          
+          html2pdf().set(opt).from($("ticket")).save();
+        }
+      } catch (error) {
+        showAlert("Error al generar el PDF: " + error.message, "danger");
+      }
+    };
+    
+    // Borrar historial
+    $("clear-historial").onclick = () => {
+      if (confirm("¿Está seguro de que desea borrar todo el historial de facturas? Esta acción no se puede deshacer.")) {
+        try {
+          localStorage.removeItem("historial");
+          actualizarHistorial();
+          showAlert("🗑️ Historial borrado correctamente");
+        } catch (error) {
+          showAlert("Error al borrar el historial: " + error.message, "danger");
+        }
+      }
+    };
+    
+    // Event listeners principales
+    $("add-line").onclick = () => addLinea();
+    $("guardar").onclick = guardarFactura;
+    $("print").onclick = () => {
+      const f = leerFactura();
+      if (f) {
+        mostrarFactura(f);
+        window.print();
+      }
+    };
+    
+    $("download").onclick = () => {
+      const f = leerFactura();
+      if (f) {
+        mostrarFactura(f);
+        $("print-date").textContent = new Date().toLocaleString('es-ES');
+        
+        const opt = {
+          margin: [5, 5, 5, 5],
+          filename: `factura_${f.numero}.pdf`,
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: { scale: 2 },
+          jsPDF: { unit: 'mm', format: 'a6', orientation: 'portrait' }
+        };
+        
+        html2pdf().set(opt).from($("ticket")).save();
+      }
+    };
+    
+    // Inicialización
+    window.onload = () => {
+      // Fecha actual
+      $("fecha").value = new Date().toISOString().split("T")[0];
+      
+      // Crear datalist de productos
+      crearDatalist();
+      
+      // Añadir algunas líneas iniciales
+      addLinea("Café con leche", 2, 1.20);
+      addLinea("Croissant", 1, 1.50);
+      
+      // Iniciar escucha de cambios
+      escucharCambios();
+      
+      // Actualizar ticket inicial
+      actualizarTicket();
+      
+      // Cargar historial
+      actualizarHistorial();
+    };
+  </script>
+</body>
+</html>
